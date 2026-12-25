@@ -1,0 +1,322 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		A10000010000000000000001 /* NOCTURNEApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000001 /* NOCTURNEApp.swift */; };
+		A10000020000000000000001 /* AppModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000020000000000000001 /* AppModels.swift */; };
+		A10000030000000000000001 /* AppScanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000030000000000000001 /* AppScanner.swift */; };
+		A10000040000000000000001 /* SparkleFeedChecker.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000040000000000000001 /* SparkleFeedChecker.swift */; };
+		A10000050000000000000001 /* HomebrewCaskChecker.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000050000000000000001 /* HomebrewCaskChecker.swift */; };
+		A10000060000000000000001 /* AppUpdaterEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000060000000000000001 /* AppUpdaterEngine.swift */; };
+		A10000070000000000000001 /* UpdateCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000070000000000000001 /* UpdateCoordinator.swift */; };
+		A10000080000000000000001 /* MainContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000080000000000000001 /* MainContentView.swift */; };
+		A10000090000000000000001 /* AppListRowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000090000000000000001 /* AppListRowView.swift */; };
+		A10000100000000000000001 /* AppDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000001 /* AppDetailView.swift */; };
+		A10000110000000000000001 /* MenuBarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000110000000000000001 /* MenuBarView.swift */; };
+		A10000120000000000000001 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000120000000000000001 /* SettingsView.swift */; };
+		A10000140000000000000001 /* SelfUpdater.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000160000000000000001 /* SelfUpdater.swift */; };
+		A10000130000000000000001 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B10000130000000000000001 /* Assets.xcassets */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		B10000000000000000000001 /* NOCTURNE.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = NOCTURNE.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		B10000010000000000000001 /* NOCTURNEApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NOCTURNEApp.swift; sourceTree = "<group>"; };
+		B10000020000000000000001 /* AppModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModels.swift; sourceTree = "<group>"; };
+		B10000030000000000000001 /* AppScanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppScanner.swift; sourceTree = "<group>"; };
+		B10000040000000000000001 /* SparkleFeedChecker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SparkleFeedChecker.swift; sourceTree = "<group>"; };
+		B10000050000000000000001 /* HomebrewCaskChecker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomebrewCaskChecker.swift; sourceTree = "<group>"; };
+		B10000060000000000000001 /* AppUpdaterEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppUpdaterEngine.swift; sourceTree = "<group>"; };
+		B10000070000000000000001 /* UpdateCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdateCoordinator.swift; sourceTree = "<group>"; };
+		B10000080000000000000001 /* MainContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainContentView.swift; sourceTree = "<group>"; };
+		B10000090000000000000001 /* AppListRowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppListRowView.swift; sourceTree = "<group>"; };
+		B10000100000000000000001 /* AppDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDetailView.swift; sourceTree = "<group>"; };
+		B10000110000000000000001 /* MenuBarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarView.swift; sourceTree = "<group>"; };
+		B10000120000000000000001 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		B10000130000000000000001 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		B10000140000000000000001 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		B10000150000000000000001 /* NOCTURNE.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = NOCTURNE.entitlements; sourceTree = "<group>"; };
+		B10000160000000000000001 /* SelfUpdater.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SelfUpdater.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		C10000010000000000000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		D10000000000000000000001 = {
+			isa = PBXGroup;
+			children = (
+				D10000010000000000000001 /* NOCTURNE */,
+				D10000020000000000000001 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		D10000010000000000000001 /* NOCTURNE */ = {
+			isa = PBXGroup;
+			children = (
+				B10000010000000000000001 /* NOCTURNEApp.swift */,
+				D10000030000000000000001 /* Models */,
+				D10000040000000000000001 /* Engine */,
+				D10000050000000000000001 /* Views */,
+				B10000130000000000000001 /* Assets.xcassets */,
+				B10000140000000000000001 /* Info.plist */,
+				B10000150000000000000001 /* NOCTURNE.entitlements */,
+			);
+			path = NOCTURNE;
+			sourceTree = "<group>";
+		};
+		D10000020000000000000001 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				B10000000000000000000001 /* NOCTURNE.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		D10000030000000000000001 /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				B10000020000000000000001 /* AppModels.swift */,
+			);
+			path = Models;
+			sourceTree = "<group>";
+		};
+		D10000040000000000000001 /* Engine */ = {
+			isa = PBXGroup;
+			children = (
+				B10000030000000000000001 /* AppScanner.swift */,
+				B10000040000000000000001 /* SparkleFeedChecker.swift */,
+				B10000050000000000000001 /* HomebrewCaskChecker.swift */,
+				B10000060000000000000001 /* AppUpdaterEngine.swift */,
+				B10000070000000000000001 /* UpdateCoordinator.swift */,
+				B10000160000000000000001 /* SelfUpdater.swift */,
+			);
+			path = Engine;
+			sourceTree = "<group>";
+		};
+		D10000050000000000000001 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				B10000080000000000000001 /* MainContentView.swift */,
+				B10000090000000000000001 /* AppListRowView.swift */,
+				B10000100000000000000001 /* AppDetailView.swift */,
+				B10000110000000000000001 /* MenuBarView.swift */,
+				B10000120000000000000001 /* SettingsView.swift */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		E10000010000000000000001 /* NOCTURNE */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F10000020000000000000001 /* Build configuration list for PBXNativeTarget "NOCTURNE" */;
+			buildPhases = (
+				E20000010000000000000001 /* Sources */,
+				C10000010000000000000001 /* Frameworks */,
+				E30000010000000000000001 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = NOCTURNE;
+			productName = NOCTURNE;
+			productReference = B10000000000000000000001 /* NOCTURNE.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		E00000010000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2730;
+				LastUpgradeCheck = 2730;
+				TargetAttributes = {
+					E10000010000000000000001 = {
+						CreatedOnToolsVersion = 27.3;
+					};
+				};
+			};
+			buildConfigurationList = F10000010000000000000001 /* Build configuration list for PBXProject "NOCTURNE" */;
+			compatibilityVersion = "Xcode 15.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = D10000000000000000000001;
+			productRefGroup = D10000020000000000000001 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				E10000010000000000000001 /* NOCTURNE */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		E30000010000000000000001 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A10000130000000000000001 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		E20000010000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A10000010000000000000001 /* NOCTURNEApp.swift in Sources */,
+				A10000020000000000000001 /* AppModels.swift in Sources */,
+				A10000030000000000000001 /* AppScanner.swift in Sources */,
+				A10000040000000000000001 /* SparkleFeedChecker.swift in Sources */,
+				A10000050000000000000001 /* HomebrewCaskChecker.swift in Sources */,
+				A10000060000000000000001 /* AppUpdaterEngine.swift in Sources */,
+				A10000070000000000000001 /* UpdateCoordinator.swift in Sources */,
+				A10000080000000000000001 /* MainContentView.swift in Sources */,
+				A10000090000000000000001 /* AppListRowView.swift in Sources */,
+				A10000100000000000000001 /* AppDetailView.swift in Sources */,
+				A10000110000000000000001 /* MenuBarView.swift in Sources */,
+				A10000120000000000000001 /* SettingsView.swift in Sources */,
+				A10000140000000000000001 /* SelfUpdater.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		F20000010000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		F20000020000000000000001 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ARCHS = "$(ARCHS_STANDARD)";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				ONLY_ACTIVE_ARCH = NO;
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
+		F20000030000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = NOCTURNE/NOCTURNE.entitlements;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_HARDENED_RUNTIME = NO;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = NOCTURNE/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.nocturne.updater;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+			};
+			name = Debug;
+		};
+		F20000040000000000000001 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = NOCTURNE/NOCTURNE.entitlements;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_HARDENED_RUNTIME = NO;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = NOCTURNE/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.nocturne.updater;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		F10000010000000000000001 /* Build configuration list for PBXProject "NOCTURNE" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F20000010000000000000001 /* Debug */,
+				F20000020000000000000001 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		F10000020000000000000001 /* Build configuration list for PBXNativeTarget "NOCTURNE" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F20000030000000000000001 /* Debug */,
+				F20000040000000000000001 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = E00000010000000000000001 /* Project object */;
+}
