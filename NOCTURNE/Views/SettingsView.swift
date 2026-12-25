@@ -49,10 +49,12 @@ struct SettingsView: View {
                     selfUpdateActionButton
                 }
 
-                HStack {
+                HStack(spacing: 4) {
                     Text("Developed by Batuhan Süme")
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                    Link("@batuhansume", destination: URL(string: "https://github.com/batuhansume")!)
+                        .font(.caption)
                     Spacer()
                     Link("GitHub Repository", destination: URL(string: "https://github.com/batuhansume/nocturne")!)
                         .font(.caption)

@@ -1,6 +1,7 @@
 import Foundation
 import AppKit
 import CryptoKit
+import Darwin
 
 enum UpdaterError: LocalizedError {
     case missingDownloadURL
@@ -75,9 +76,9 @@ struct AppUpdaterEngine {
         try fm.createDirectory(at: workDir, withIntermediateDirectories: true)
         defer { try? fm.removeItem(at: workDir) }
 
-        // 1. Download with live progress & cooperative cancellation
-        await onPhase(.downloading(progress: 0, bytesReceived: 0, totalBytes: info.fileSizeBytes ?? 0))
-        let downloadedFile = try await downloadWithProgress(
+        // 1. Accelerated download (multi-segment parallel HTTP Range when supported) with live MB/s speed
+        await onPhase(.downloading(progress: 0, bytesReceived: 0, totalBytes: info.fileSizeBytes ?? 0, bytesPerSecond: 0))
+        let downloadedFile = try await downloadAccelerated(
             from: downloadURL,
             into: workDir,
             expectedBytes: info.fileSizeBytes ?? 0,
@@ -290,16 +291,166 @@ struct AppUpdaterEngine {
         return .unknown(ext.isEmpty ? "unknown" : ext)
     }
 
-    // MARK: - Download with Progress Delegate & Cancellation
+    // MARK: - Accelerated Multi-Segment Parallel Downloader + Single-Stream Fallback
 
-    private static func downloadWithProgress(
+    private struct RangeProbeResult: Sendable {
+        let finalURL: URL
+        let suggestedFilename: String
+        let contentLength: Int64
+        let supportsRanges: Bool
+    }
+
+    private static func makeFastSessionConfiguration() -> URLSessionConfiguration {
+        let cfg = URLSessionConfiguration.ephemeral
+        cfg.httpMaximumConnectionsPerHost = 12
+        cfg.networkServiceType = .responsiveData
+        cfg.waitsForConnectivity = true
+        cfg.timeoutIntervalForRequest = 30
+        cfg.timeoutIntervalForResource = 900
+        cfg.urlCache = nil
+        cfg.requestCachePolicy = .reloadIgnoringLocalCacheData
+        return cfg
+    }
+
+    private static func probeDownload(url: URL) async -> RangeProbeResult? {
+        var req = URLRequest(url: url)
+        req.httpMethod = "HEAD"
+        req.timeoutInterval = 8
+        let session = URLSession(configuration: makeFastSessionConfiguration())
+        defer { session.finishTasksAndInvalidate() }
+
+        do {
+            let (_, resp) = try await session.data(for: req)
+            guard let http = resp as? HTTPURLResponse, (200...299).contains(http.statusCode) else {
+                return nil
+            }
+            let acceptRanges = (http.value(forHTTPHeaderField: "Accept-Ranges") ?? "").lowercased()
+            let contentLength = Int64(http.value(forHTTPHeaderField: "Content-Length") ?? "") ?? http.expectedContentLength
+            let finalURL = http.url ?? url
+            let rawSuggested = http.suggestedFilename ?? ""
+            let origName = url.lastPathComponent
+            let filename: String
+            if !rawSuggested.isEmpty && !rawSuggested.hasPrefix("Unknown") && rawSuggested.contains(".") {
+                filename = rawSuggested
+            } else if !origName.isEmpty && origName.contains(".") {
+                filename = origName
+            } else if !rawSuggested.isEmpty {
+                filename = rawSuggested
+            } else {
+                filename = "update.bin"
+            }
+            return RangeProbeResult(
+                finalURL: finalURL,
+                suggestedFilename: filename,
+                contentLength: contentLength,
+                supportsRanges: acceptRanges.contains("bytes")
+            )
+        } catch {
+            return nil
+        }
+    }
+
+    private static func downloadAccelerated(
+        from url: URL,
+        into directory: URL,
+        expectedBytes: Int64,
+        onPhase: @escaping PhaseHandler
+    ) async throws -> URL {
+        // Use 8 independent TCP HTTP Range streams for files >= 4 MB when server advertises Accept-Ranges: bytes
+        if let probe = await probeDownload(url: url),
+           probe.supportsRanges,
+           probe.contentLength >= 4 * 1024 * 1024 {
+            let destination = directory.appendingPathComponent(probe.suggestedFilename)
+            do {
+                return try await downloadMultiSegment(
+                    from: probe.finalURL,
+                    to: destination,
+                    totalBytes: probe.contentLength,
+                    segments: 8,
+                    onPhase: onPhase
+                )
+            } catch is CancellationError {
+                throw CancellationError()
+            } catch {
+                // Seamless fallback to single-stream download if CDN rejects partial ranges
+                try? FileManager.default.removeItem(at: destination)
+            }
+        }
+
+        return try await downloadSingleStream(
+            from: url,
+            into: directory,
+            expectedBytes: expectedBytes,
+            onPhase: onPhase
+        )
+    }
+
+    private static func downloadMultiSegment(
+        from url: URL,
+        to destination: URL,
+        totalBytes: Int64,
+        segments: Int,
+        onPhase: @escaping PhaseHandler
+    ) async throws -> URL {
+        // Pre-allocate destination file cleanly for lock-free parallel pwrite()
+        let fd = Darwin.open(destination.path, O_CREAT | O_RDWR | O_TRUNC, 0o644)
+        guard fd >= 0 else {
+            throw UpdaterError.downloadFailed("Could not create temporary download file.")
+        }
+        if Darwin.ftruncate(fd, off_t(totalBytes)) != 0 {
+            Darwin.close(fd)
+            throw UpdaterError.downloadFailed("Insufficient disk space for download.")
+        }
+        defer { Darwin.close(fd) }
+
+        let tracker = MultiSegmentProgressTracker(totalBytes: totalBytes, onPhase: onPhase)
+        let sessionPool = SessionPoolBox()
+
+        let chunkSize = totalBytes / Int64(segments)
+        let ranges: [(Int64, Int64)] = (0..<segments).map { i in
+            let start = Int64(i) * chunkSize
+            let end = (i == segments - 1) ? (totalBytes - 1) : (start + chunkSize - 1)
+            return (start, end)
+        }
+
+        // Give each segment its OWN independent ephemeral URLSession so HTTP/2 does not
+        // collapse all parallel ranges onto a single throttled TCP connection.
+        try await withTaskCancellationHandler {
+            try await withThrowingTaskGroup(of: Void.self) { group in
+                for (start, end) in ranges {
+                    group.addTask {
+                        let delegate = MultiSegmentSessionDelegate(fd: fd, tracker: tracker)
+                        let session = URLSession(configuration: makeFastSessionConfiguration(), delegate: delegate, delegateQueue: nil)
+                        sessionPool.add(session)
+                        defer { session.finishTasksAndInvalidate() }
+
+                        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+                            var req = URLRequest(url: url)
+                            req.setValue("bytes=\(start)-\(end)", forHTTPHeaderField: "Range")
+                            let task = session.dataTask(with: req)
+                            delegate.register(taskID: task.taskIdentifier, startOffset: start, expectedLength: end - start + 1, continuation: continuation)
+                            task.resume()
+                        }
+                    }
+                }
+                try await group.waitForAll()
+            }
+        } onCancel: {
+            sessionPool.cancelAll()
+        }
+
+        await onPhase(.downloading(progress: 1.0, bytesReceived: totalBytes, totalBytes: totalBytes, bytesPerSecond: tracker.currentSpeed))
+        return destination
+    }
+
+    private static func downloadSingleStream(
         from url: URL,
         into directory: URL,
         expectedBytes: Int64,
         onPhase: @escaping PhaseHandler
     ) async throws -> URL {
         let delegate = ProgressDownloadDelegate(expectedFallback: expectedBytes, onPhase: onPhase)
-        let session = URLSession(configuration: .ephemeral, delegate: delegate, delegateQueue: nil)
+        let session = URLSession(configuration: makeFastSessionConfiguration(), delegate: delegate, delegateQueue: nil)
         defer { session.finishTasksAndInvalidate() }
 
         let taskBox = DownloadTaskBox()
@@ -587,6 +738,35 @@ private final class PipeOutputBox: @unchecked Sendable {
     }
 }
 
+private final class SessionPoolBox: @unchecked Sendable {
+    private let lock = NSLock()
+    private var sessions: [URLSession] = []
+    private var cancelled = false
+
+    func add(_ session: URLSession) {
+        lock.lock()
+        let shouldCancel = cancelled
+        if !shouldCancel {
+            sessions.append(session)
+        }
+        lock.unlock()
+        if shouldCancel {
+            session.invalidateAndCancel()
+        }
+    }
+
+    func cancelAll() {
+        lock.lock()
+        cancelled = true
+        let list = sessions
+        sessions.removeAll()
+        lock.unlock()
+        for s in list {
+            s.invalidateAndCancel()
+        }
+    }
+}
+
 private final class DownloadTaskBox: @unchecked Sendable {
     private let lock = NSLock()
     private var task: URLSessionDownloadTask?
@@ -609,7 +789,163 @@ private final class DownloadTaskBox: @unchecked Sendable {
     }
 }
 
-// MARK: - URLSession Download Delegate
+// MARK: - Multi-Segment Parallel Range Download Delegate
+
+private final class MultiSegmentProgressTracker: @unchecked Sendable {
+    private let totalBytes: Int64
+    private let onPhase: AppUpdaterEngine.PhaseHandler
+    private let lock = NSLock()
+    private var receivedBytes: Int64 = 0
+    private var lastReportTime = Date()
+    private var lastReportBytes: Int64 = 0
+    private var smoothedSpeed: Double = 0
+
+    init(totalBytes: Int64, onPhase: @escaping AppUpdaterEngine.PhaseHandler) {
+        self.totalBytes = totalBytes
+        self.onPhase = onPhase
+    }
+
+    var currentSpeed: Double {
+        lock.lock()
+        defer { lock.unlock() }
+        return smoothedSpeed
+    }
+
+    func addBytes(_ count: Int64) {
+        lock.lock()
+        receivedBytes += count
+        let now = Date()
+        let dt = now.timeIntervalSince(lastReportTime)
+        guard dt >= 0.12 else {
+            lock.unlock()
+            return
+        }
+        let deltaBytes = receivedBytes - lastReportBytes
+        let instantSpeed = Double(deltaBytes) / max(0.05, dt)
+        smoothedSpeed = smoothedSpeed == 0 ? instantSpeed : (smoothedSpeed * 0.65 + instantSpeed * 0.35)
+        lastReportTime = now
+        lastReportBytes = receivedBytes
+
+        let received = receivedBytes
+        let total = totalBytes
+        let speed = smoothedSpeed
+        let progress = total > 0 ? min(1.0, Double(received) / Double(total)) : 0
+        lock.unlock()
+
+        Task {
+            await onPhase(.downloading(progress: progress, bytesReceived: received, totalBytes: total, bytesPerSecond: speed))
+        }
+    }
+}
+
+private final class MultiSegmentSessionDelegate: NSObject, URLSessionDataDelegate, @unchecked Sendable {
+    private struct TaskState {
+        var writeOffset: Int64
+        var bytesWritten: Int64
+        let expectedLength: Int64
+        var continuation: CheckedContinuation<Void, Error>?
+    }
+
+    private let fd: Int32
+    private let tracker: MultiSegmentProgressTracker
+    private let lock = NSLock()
+    private var states: [Int: TaskState] = [:]
+
+    init(fd: Int32, tracker: MultiSegmentProgressTracker) {
+        self.fd = fd
+        self.tracker = tracker
+    }
+
+    func register(taskID: Int, startOffset: Int64, expectedLength: Int64, continuation: CheckedContinuation<Void, Error>) {
+        lock.lock()
+        states[taskID] = TaskState(
+            writeOffset: startOffset,
+            bytesWritten: 0,
+            expectedLength: expectedLength,
+            continuation: continuation
+        )
+        lock.unlock()
+    }
+
+    func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive response: URLResponse, completionHandler: @escaping (URLSession.ResponseDisposition) -> Void) {
+        guard let http = response as? HTTPURLResponse, http.statusCode == 206 else {
+            finishTask(dataTask.taskIdentifier, error: UpdaterError.downloadFailed("Server did not honor Range request"))
+            completionHandler(.cancel)
+            return
+        }
+        completionHandler(.allow)
+    }
+
+    func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive data: Data) {
+        let id = dataTask.taskIdentifier
+        lock.lock()
+        guard var st = states[id] else {
+            lock.unlock()
+            return
+        }
+        let offset = st.writeOffset
+        st.writeOffset += Int64(data.count)
+        st.bytesWritten += Int64(data.count)
+        states[id] = st
+        lock.unlock()
+
+        let written: Int = data.withUnsafeBytes { rawBuf in
+            guard let base = rawBuf.baseAddress else { return 0 }
+            var totalW = 0
+            while totalW < rawBuf.count {
+                let n = Darwin.pwrite(fd, base.advanced(by: totalW), rawBuf.count - totalW, off_t(offset + Int64(totalW)))
+                if n <= 0 { return -1 }
+                totalW += n
+            }
+            return totalW
+        }
+
+        if written < 0 {
+            dataTask.cancel()
+            finishTask(id, error: UpdaterError.downloadFailed("Disk write failed during download."))
+            return
+        }
+
+        tracker.addBytes(Int64(written))
+    }
+
+    func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
+        let id = task.taskIdentifier
+        if let error {
+            if (error as NSError).code == NSURLErrorCancelled {
+                finishTask(id, error: CancellationError())
+            } else {
+                finishTask(id, error: UpdaterError.downloadFailed(error.localizedDescription))
+            }
+            return
+        }
+
+        lock.lock()
+        let st = states[id]
+        lock.unlock()
+        if let st, st.bytesWritten != st.expectedLength {
+            finishTask(id, error: UpdaterError.downloadFailed("Incomplete segment received."))
+        } else {
+            finishTask(id, error: nil)
+        }
+    }
+
+    private func finishTask(_ id: Int, error: Error?) {
+        lock.lock()
+        let cont = states[id]?.continuation
+        states.removeValue(forKey: id)
+        lock.unlock()
+
+        guard let cont else { return }
+        if let error {
+            cont.resume(throwing: error)
+        } else {
+            cont.resume(returning: ())
+        }
+    }
+}
+
+// MARK: - Single-Stream URLSession Download Delegate
 
 private final class ProgressDownloadDelegate: NSObject, URLSessionDownloadDelegate, @unchecked Sendable {
     private let expectedFallback: Int64
@@ -617,7 +953,9 @@ private final class ProgressDownloadDelegate: NSObject, URLSessionDownloadDelega
     private var continuation: CheckedContinuation<URL, Error>?
     private var targetDirectory: URL?
     private var sourceURL: URL?
-    private var lastUpdateTime: Date = .distantPast
+    private var lastUpdateTime: Date = Date()
+    private var lastBytesWritten: Int64 = 0
+    private var smoothedSpeed: Double = 0
     private let lock = NSLock()
 
     init(expectedFallback: Int64, onPhase: @escaping AppUpdaterEngine.PhaseHandler) {
@@ -630,6 +968,9 @@ private final class ProgressDownloadDelegate: NSObject, URLSessionDownloadDelega
         self.continuation = cont
         self.targetDirectory = targetDirectory
         self.sourceURL = sourceURL
+        self.lastUpdateTime = Date()
+        self.lastBytesWritten = 0
+        self.smoothedSpeed = 0
         lock.unlock()
     }
 
@@ -641,13 +982,20 @@ private final class ProgressDownloadDelegate: NSObject, URLSessionDownloadDelega
         totalBytesExpectedToWrite: Int64
     ) {
         let now = Date()
-        guard now.timeIntervalSince(lastUpdateTime) >= 0.08 else { return }
-        lastUpdateTime = now
+        let dt = now.timeIntervalSince(lastUpdateTime)
+        guard dt >= 0.10 else { return }
 
+        let deltaBytes = totalBytesWritten - lastBytesWritten
+        let instantSpeed = Double(deltaBytes) / max(0.05, dt)
+        smoothedSpeed = smoothedSpeed == 0 ? instantSpeed : (smoothedSpeed * 0.65 + instantSpeed * 0.35)
+        lastUpdateTime = now
+        lastBytesWritten = totalBytesWritten
+
+        let speed = smoothedSpeed
         let total = totalBytesExpectedToWrite > 0 ? totalBytesExpectedToWrite : expectedFallback
         let progress = total > 0 ? min(1.0, Double(totalBytesWritten) / Double(total)) : 0.0
         Task {
-            await onPhase(.downloading(progress: progress, bytesReceived: totalBytesWritten, totalBytes: total))
+            await onPhase(.downloading(progress: progress, bytesReceived: totalBytesWritten, totalBytes: total, bytesPerSecond: speed))
         }
     }
 

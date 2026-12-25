@@ -74,7 +74,7 @@ enum AppUpdatePhase: Equatable, Sendable {
     case idle
     case checking
     case queued
-    case downloading(progress: Double, bytesReceived: Int64, totalBytes: Int64)
+    case downloading(progress: Double, bytesReceived: Int64, totalBytes: Int64, bytesPerSecond: Double)
     case verifying
     case extracting
     case installing
@@ -100,7 +100,11 @@ enum AppUpdatePhase: Equatable, Sendable {
         case .idle: return ""
         case .checking: return "Checking…"
         case .queued: return "Queued…"
-        case .downloading(let p, _, _):
+        case .downloading(let p, _, _, let bps):
+            if bps >= 100_000 {
+                let mbps = bps / 1_000_000.0
+                return String(format: "Downloading %d%% · %.1f MB/s", Int(p * 100), mbps)
+            }
             return "Downloading \(Int(p * 100))%"
         case .verifying: return "Verifying signature…"
         case .extracting: return "Unpacking…"
@@ -113,7 +117,7 @@ enum AppUpdatePhase: Equatable, Sendable {
     var numericProgress: Double? {
         switch self {
         case .queued: return 0.05
-        case .downloading(let p, _, _): return min(0.75, max(0.05, p * 0.75))
+        case .downloading(let p, _, _, _): return min(0.75, max(0.05, p * 0.75))
         case .verifying: return 0.82
         case .extracting: return 0.90
         case .installing: return 0.96

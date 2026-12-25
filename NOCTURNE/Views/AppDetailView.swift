@@ -94,8 +94,9 @@ struct AppDetailView: View {
                         .font(.subheadline.weight(.medium))
                         .monospacedDigit()
                     Spacer()
-                    if case .downloading(_, let received, let total) = app.phase, total > 0 {
-                        Text("\(formatBytes(received)) of \(formatBytes(total))")
+                    if case .downloading(_, let received, let total, let bps) = app.phase, total > 0 {
+                        let speedSuffix = bps >= 100_000 ? String(format: " · %.1f MB/s", bps / 1_000_000.0) : ""
+                        Text("\(formatBytes(received)) of \(formatBytes(total))\(speedSuffix)")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                             .monospacedDigit()

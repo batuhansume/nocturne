@@ -365,11 +365,28 @@ final class UpdateCoordinator {
             setPhase(.queued, for: id)
         }
 
-        for id in targets {
-            guard isUpdatingAll else { break }
-            // Skip any item the user cancelled while it was queued
-            if let idx = apps.firstIndex(where: { $0.id == id }), apps[idx].phase == .queued {
-                await update(appID: id, allowQueued: true)
+        // Run up to 2 app updates concurrently for fast throughput while keeping disk & UI calm
+        let maxConcurrent = 2
+        var remaining = targets
+        var runningTasks: [Task<Void, Never>] = []
+
+        while !remaining.isEmpty || !runningTasks.isEmpty {
+            while runningTasks.count < maxConcurrent && !remaining.isEmpty && isUpdatingAll {
+                let id = remaining.removeFirst()
+                if let idx = apps.firstIndex(where: { $0.id == id }), apps[idx].phase == .queued {
+                    let t = Task<Void, Never> { @MainActor [weak self] in
+                        guard let self else { return }
+                        await self.update(appID: id, allowQueued: true)
+                    }
+                    runningTasks.append(t)
+                }
+            }
+
+            if let first = runningTasks.first {
+                await first.value
+                runningTasks.removeFirst()
+            } else {
+                break
             }
         }
 

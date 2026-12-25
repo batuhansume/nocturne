@@ -9,13 +9,20 @@ guard CommandLine.arguments.count >= 3 else {
 let out1x = CommandLine.arguments[1]
 let out2x = CommandLine.arguments[2]
 
+func makeRoundedRectPath(_ rect: CGRect, radius: CGFloat) -> CGPath {
+    CGPath(roundedRect: rect, cornerWidth: radius, cornerHeight: radius, transform: nil)
+}
+
 func renderBackground(scale: CGFloat) -> NSBitmapImageRep {
     let ptW: CGFloat = 660
     let ptH: CGFloat = 420
+    let pxW = Int(ptW * scale)
+    let pxH = Int(ptH * scale)
+
     let rep = NSBitmapImageRep(
         bitmapDataPlanes: nil,
-        pixelsWide: Int(ptW * scale),
-        pixelsHigh: Int(ptH * scale),
+        pixelsWide: pxW,
+        pixelsHigh: pxH,
         bitsPerSample: 8,
         samplesPerPixel: 4,
         hasAlpha: true,
@@ -37,14 +44,15 @@ func renderBackground(scale: CGFloat) -> NSBitmapImageRep {
 
     let cs = CGColorSpaceCreateDeviceRGB()
 
-    // Pure matte architectural dark carbon surface (blends seamlessly with macOS Finder dark chrome)
+    // 1. Deep nocturnal obsidian-indigo base matching NOCTURNE's AppIcon
     let baseGrad = CGGradient(
         colorsSpace: cs,
         colors: [
-            CGColor(red: 0.094, green: 0.096, blue: 0.104, alpha: 1.0),
-            CGColor(red: 0.070, green: 0.072, blue: 0.078, alpha: 1.0)
+            CGColor(red: 0.095, green: 0.118, blue: 0.180, alpha: 1.0),
+            CGColor(red: 0.055, green: 0.070, blue: 0.115, alpha: 1.0),
+            CGColor(red: 0.032, green: 0.042, blue: 0.072, alpha: 1.0)
         ] as CFArray,
-        locations: [0.0, 1.0]
+        locations: [0.0, 0.52, 1.0]
     )!
     ctx.drawLinearGradient(
         baseGrad,
@@ -53,10 +61,47 @@ func renderBackground(scale: CGFloat) -> NSBitmapImageRep {
         options: []
     )
 
-    // Quiet Swiss-minimal tonal wells for NOCTURNE.app and Applications (no glow, no blue tint)
-    let plateCenterY: CGFloat = ptH - 220
-    let plateW: CGFloat = 156
-    let plateH: CGFloat = 168
+    // 2. Soft zenith nocturnal atmospheric glow
+    let zenithGlow = CGGradient(
+        colorsSpace: cs,
+        colors: [
+            CGColor(red: 0.36, green: 0.54, blue: 0.86, alpha: 0.14),
+            CGColor(red: 0.24, green: 0.36, blue: 0.62, alpha: 0.05),
+            CGColor(red: 0.05, green: 0.07, blue: 0.12, alpha: 0.0)
+        ] as CFArray,
+        locations: [0.0, 0.45, 1.0]
+    )!
+    ctx.drawRadialGradient(
+        zenithGlow,
+        startCenter: CGPoint(x: ptW * 0.5, y: ptH * 0.96),
+        startRadius: 0,
+        endCenter: CGPoint(x: ptW * 0.5, y: ptH * 0.96),
+        endRadius: 380,
+        options: []
+    )
+
+    // Subtle cool sapphire refraction glow centered behind the transfer arrow
+    let centerGlow = CGGradient(
+        colorsSpace: cs,
+        colors: [
+            CGColor(red: 0.42, green: 0.68, blue: 1.0, alpha: 0.11),
+            CGColor(red: 0.42, green: 0.68, blue: 1.0, alpha: 0.0)
+        ] as CFArray,
+        locations: [0.0, 1.0]
+    )!
+    ctx.drawRadialGradient(
+        centerGlow,
+        startCenter: CGPoint(x: ptW * 0.5, y: ptH - 224),
+        startRadius: 0,
+        endCenter: CGPoint(x: ptW * 0.5, y: ptH - 224),
+        endRadius: 130,
+        options: []
+    )
+
+    // 3. Recessed Liquid Glass landing plates housing icon + Finder label cleanly
+    let plateCenterY: CGFloat = ptH - 224
+    let plateW: CGFloat = 158
+    let plateH: CGFloat = 172
     let leftCenterX: CGFloat = 185
     let rightCenterX: CGFloat = 475
 
@@ -67,66 +112,129 @@ func renderBackground(scale: CGFloat) -> NSBitmapImageRep {
             width: plateW,
             height: plateH
         )
-        let platePath = CGPath(roundedRect: plateRect, cornerWidth: 26, cornerHeight: 26, transform: nil)
+        let platePath = makeRoundedRectPath(plateRect, radius: 32)
 
+        // Subtle frosted glass fill
+        ctx.saveGState()
         ctx.addPath(platePath)
-        ctx.setFillColor(CGColor(red: 1.0, green: 1.0, blue: 1.0, alpha: 0.032))
-        ctx.fillPath()
+        ctx.clip()
+        let plateGrad = CGGradient(
+            colorsSpace: cs,
+            colors: [
+                CGColor(red: 0.80, green: 0.88, blue: 1.0, alpha: 0.075),
+                CGColor(red: 0.55, green: 0.68, blue: 0.90, alpha: 0.025)
+            ] as CFArray,
+            locations: [0.0, 1.0]
+        )!
+        ctx.drawLinearGradient(
+            plateGrad,
+            start: CGPoint(x: cx, y: plateRect.maxY),
+            end: CGPoint(x: cx, y: plateRect.minY),
+            options: []
+        )
+        ctx.restoreGState()
 
+        // Hairline specular glass border
+        ctx.saveGState()
         ctx.addPath(platePath)
-        ctx.setLineWidth(0.75)
-        ctx.setStrokeColor(CGColor(red: 1.0, green: 1.0, blue: 1.0, alpha: 0.075))
-        ctx.strokePath()
+        ctx.setLineWidth(1.0)
+        ctx.replacePathWithStrokedPath()
+        ctx.clip()
+        let rimGrad = CGGradient(
+            colorsSpace: cs,
+            colors: [
+                CGColor(red: 0.85, green: 0.93, blue: 1.0, alpha: 0.24),
+                CGColor(red: 0.65, green: 0.78, blue: 0.95, alpha: 0.06),
+                CGColor(red: 0.75, green: 0.86, blue: 1.0, alpha: 0.10)
+            ] as CFArray,
+            locations: [0.0, 0.55, 1.0]
+        )!
+        ctx.drawLinearGradient(
+            rimGrad,
+            start: CGPoint(x: plateRect.minX, y: plateRect.maxY),
+            end: CGPoint(x: plateRect.maxX, y: plateRect.minY),
+            options: []
+        )
+        ctx.restoreGState()
     }
 
-    // Single razor-clean monochrome hairline arrow (Dieter Rams / Swiss precision)
+    // 4. Sculpted Liquid Glass directional arrow pill between the two icons
     let arrowCenterX: CGFloat = ptW * 0.5
-    let arrowCenterY: CGFloat = plateCenterY + 6
+    let arrowCenterY: CGFloat = plateCenterY
+
+    let pillR: CGFloat = 24
+    let pillRect = CGRect(x: arrowCenterX - pillR, y: arrowCenterY - pillR, width: pillR * 2, height: pillR * 2)
+    let pillPath = CGPath(ellipseIn: pillRect, transform: nil)
+
     ctx.saveGState()
-    ctx.setLineCap(.round)
-    ctx.setLineJoin(.round)
-    ctx.setLineWidth(1.6)
-    ctx.setStrokeColor(CGColor(red: 1.0, green: 1.0, blue: 1.0, alpha: 0.34))
-    ctx.move(to: CGPoint(x: arrowCenterX - 18, y: arrowCenterY))
-    ctx.addLine(to: CGPoint(x: arrowCenterX + 18, y: arrowCenterY))
-    ctx.move(to: CGPoint(x: arrowCenterX + 10.5, y: arrowCenterY + 7.0))
-    ctx.addLine(to: CGPoint(x: arrowCenterX + 18.5, y: arrowCenterY))
-    ctx.addLine(to: CGPoint(x: arrowCenterX + 10.5, y: arrowCenterY - 7.0))
+    ctx.setShadow(offset: CGSize(width: 0, height: -4), blur: 12, color: CGColor(gray: 0, alpha: 0.35))
+    ctx.addPath(pillPath)
+    ctx.setFillColor(CGColor(red: 0.14, green: 0.19, blue: 0.30, alpha: 0.72))
+    ctx.fillPath()
+    ctx.restoreGState()
+
+    ctx.saveGState()
+    ctx.addPath(pillPath)
+    ctx.setLineWidth(1.0)
+    ctx.setStrokeColor(CGColor(red: 0.72, green: 0.86, blue: 1.0, alpha: 0.32))
     ctx.strokePath()
     ctx.restoreGState()
 
-    // Minimal Swiss typography — Helvetica Neue (tight negative tracking, sentence case)
+    ctx.saveGState()
+    ctx.setLineCap(.round)
+    ctx.setLineJoin(.round)
+    ctx.setLineWidth(2.4)
+    ctx.setStrokeColor(CGColor(red: 0.58, green: 0.80, blue: 1.0, alpha: 0.95))
+    ctx.move(to: CGPoint(x: arrowCenterX - 8.5, y: arrowCenterY))
+    ctx.addLine(to: CGPoint(x: arrowCenterX + 8.0, y: arrowCenterY))
+    ctx.move(to: CGPoint(x: arrowCenterX + 2.0, y: arrowCenterY + 6.5))
+    ctx.addLine(to: CGPoint(x: arrowCenterX + 8.5, y: arrowCenterY))
+    ctx.addLine(to: CGPoint(x: arrowCenterX + 2.0, y: arrowCenterY - 6.5))
+    ctx.strokePath()
+    ctx.restoreGState()
+
+    ctx.saveGState()
+    ctx.setLineWidth(1.0)
+    ctx.setStrokeColor(CGColor(red: 0.65, green: 0.80, blue: 1.0, alpha: 0.16))
+    ctx.move(to: CGPoint(x: leftCenterX + plateW / 2 + 12, y: arrowCenterY))
+    ctx.addLine(to: CGPoint(x: arrowCenterX - pillR - 10, y: arrowCenterY))
+    ctx.move(to: CGPoint(x: arrowCenterX + pillR + 10, y: arrowCenterY))
+    ctx.addLine(to: CGPoint(x: rightCenterX - plateW / 2 - 12, y: arrowCenterY))
+    ctx.strokePath()
+    ctx.restoreGState()
+
+    // 5. Refined minimal Helvetica Neue typography (matching Nocturne banner cleanly)
     let centerStyle = NSMutableParagraphStyle()
     centerStyle.alignment = .center
 
     let titleFont = NSFont(name: "HelveticaNeue-Medium", size: 21) ?? NSFont.systemFont(ofSize: 21, weight: .medium)
     let titleAttrs: [NSAttributedString.Key: Any] = [
         .font: titleFont,
-        .foregroundColor: NSColor(calibratedWhite: 0.94, alpha: 1.0),
-        .kern: -0.5,
+        .foregroundColor: NSColor(calibratedRed: 0.95, green: 0.97, blue: 1.0, alpha: 0.95),
+        .kern: 1.2,
         .paragraphStyle: centerStyle
     ]
-    NSAttributedString(string: "Nocturne", attributes: titleAttrs)
-        .draw(in: CGRect(x: 0, y: ptH - 68, width: ptW, height: 28))
+    NSAttributedString(string: "NOCTURNE", attributes: titleAttrs)
+        .draw(in: CGRect(x: 0, y: ptH - 70, width: ptW, height: 30))
 
     let subFont = NSFont(name: "HelveticaNeue", size: 12.5) ?? NSFont.systemFont(ofSize: 12.5, weight: .regular)
     let subAttrs: [NSAttributedString.Key: Any] = [
         .font: subFont,
-        .foregroundColor: NSColor(calibratedWhite: 0.56, alpha: 1.0),
+        .foregroundColor: NSColor(calibratedRed: 0.72, green: 0.79, blue: 0.90, alpha: 0.72),
         .kern: -0.1,
         .paragraphStyle: centerStyle
     ]
-    NSAttributedString(string: "Drag to Applications to install", attributes: subAttrs)
-        .draw(in: CGRect(x: 0, y: ptH - 92, width: ptW, height: 20))
+    NSAttributedString(string: "Drag NOCTURNE into Applications to install", attributes: subAttrs)
+        .draw(in: CGRect(x: 0, y: ptH - 94, width: ptW, height: 22))
 
     let monoFont = NSFont(name: "SFMono-Regular", size: 10.0) ?? NSFont.monospacedSystemFont(ofSize: 10.0, weight: .regular)
     let footAttrs: [NSAttributedString.Key: Any] = [
         .font: monoFont,
-        .foregroundColor: NSColor(calibratedWhite: 0.36, alpha: 1.0),
+        .foregroundColor: NSColor(calibratedRed: 0.62, green: 0.70, blue: 0.84, alpha: 0.44),
         .paragraphStyle: centerStyle
     ]
-    NSAttributedString(string: "macOS 26+  ·  Universal", attributes: footAttrs)
-        .draw(in: CGRect(x: 0, y: 26, width: ptW, height: 16))
+    NSAttributedString(string: "macOS 26+  ·  Apple Silicon & Intel", attributes: footAttrs)
+        .draw(in: CGRect(x: 0, y: 24, width: ptW, height: 18))
 
     NSGraphicsContext.restoreGraphicsState()
     return rep
@@ -137,4 +245,4 @@ let rep2x = renderBackground(scale: 2.0)
 
 try! rep1x.representation(using: .png, properties: [:])!.write(to: URL(fileURLWithPath: out1x))
 try! rep2x.representation(using: .png, properties: [:])!.write(to: URL(fileURLWithPath: out2x))
-print("Generated minimal Swiss DMG backgrounds.")
+print("Restored nocturnal Liquid Glass DMG backgrounds.")

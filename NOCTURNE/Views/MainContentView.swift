@@ -17,17 +17,19 @@ struct MainContentView: View {
         .navigationTitle(coordinator.selectedSection.title)
         .searchable(text: $coordinator.searchText, placement: .toolbar, prompt: "Search")
         .toolbar {
-            ToolbarItemGroup(placement: .primaryAction) {
+            ToolbarItem(placement: .primaryAction) {
                 Button {
                     Task { await coordinator.scanAndCheckUpdates(forceRefreshCatalog: true) }
                 } label: {
                     Label("Check for Updates", systemImage: "arrow.clockwise")
                 }
-                .buttonStyle(.glass)
                 .disabled(coordinator.isScanning)
                 .help("Check for Updates (⌘R)")
+            }
 
-                if coordinator.isUpdatingAll {
+            if coordinator.isUpdatingAll {
+                ToolbarSpacer(.fixed, placement: .primaryAction)
+                ToolbarItem(placement: .primaryAction) {
                     Button {
                         coordinator.cancelAllUpdates()
                     } label: {
@@ -37,9 +39,11 @@ struct MainContentView: View {
                             Text("Updating…")
                         }
                     }
-                    .buttonStyle(.glass)
                     .help("Click to cancel remaining updates")
-                } else if !coordinator.autoUpdatableApps.isEmpty {
+                }
+            } else if !coordinator.autoUpdatableApps.isEmpty {
+                ToolbarSpacer(.fixed, placement: .primaryAction)
+                ToolbarItem(placement: .primaryAction) {
                     Button {
                         Task { await coordinator.updateAll() }
                     } label: {
@@ -48,6 +52,7 @@ struct MainContentView: View {
                     }
                     .buttonStyle(.glassProminent)
                 }
+                .sharedBackgroundVisibility(.hidden)
             }
         }
         .onChange(of: coordinator.selectedSection) { _, newSection in
@@ -88,8 +93,21 @@ struct MainContentView: View {
 
             Section("Sources") {
                 ForEach(UpdateChannel.allCases, id: \.self) { channel in
-                    Label(channel.displayName, systemImage: channel.systemImage)
+                    if channel == .appStore {
+                        Label {
+                            Text(channel.displayName)
+                        } icon: {
+                            Image("AppStoreGlyph")
+                                .renderingMode(.template)
+                                .resizable()
+                                .aspectRatio(contentMode: .fit)
+                                .frame(width: 15, height: 15)
+                        }
                         .tag(SidebarSection.channel(channel))
+                    } else {
+                        Label(channel.displayName, systemImage: channel.systemImage)
+                            .tag(SidebarSection.channel(channel))
+                    }
                 }
             }
         }

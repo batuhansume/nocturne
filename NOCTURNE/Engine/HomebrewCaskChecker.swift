@@ -151,33 +151,36 @@ actor HomebrewCaskChecker {
             var resolvedSHA = obj["sha256"] as? String
 
             if let variations = obj["variations"] as? [String: [String: Any]] {
+                // Strictly ignore Linux variations (e.g. arm64_linux / x86_64_linux .AppImage/.deb)
+                let macVariations = variations.filter { !$0.key.lowercased().contains("linux") }
+
                 #if arch(arm64)
                 let preferredKeys = [
-                    "arm64_tahoe", "arm64_sequoia", "arm64_sonoma", "arm64_ventura", "arm64_monterey"
+                    "arm64_tahoe", "arm64_sequoia", "arm64_sonoma", "arm64_ventura", "arm64_monterey", "arm64_big_sur"
                 ]
                 var chosen: [String: Any]?
                 for key in preferredKeys {
-                    if let v = variations[key] {
+                    if let v = macVariations[key] {
                         chosen = v
                         break
                     }
                 }
                 if chosen == nil {
-                    chosen = variations.first(where: { $0.key.hasPrefix("arm64") })?.value
+                    chosen = macVariations.first(where: { $0.key.hasPrefix("arm64_") })?.value
                 }
                 #else
                 let preferredKeys = [
-                    "tahoe", "sequoia", "sonoma", "ventura", "monterey"
+                    "tahoe", "sequoia", "sonoma", "ventura", "monterey", "big_sur"
                 ]
                 var chosen: [String: Any]?
                 for key in preferredKeys {
-                    if let v = variations[key] {
+                    if let v = macVariations[key] {
                         chosen = v
                         break
                     }
                 }
                 if chosen == nil {
-                    chosen = variations.first(where: { !$0.key.hasPrefix("arm64") })?.value
+                    chosen = macVariations.first(where: { !$0.key.hasPrefix("arm64") })?.value
                 }
                 #endif
                 if let v = chosen {
