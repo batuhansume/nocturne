@@ -1,4 +1,8 @@
 <p align="center">
+  <img src="docs/icon.png" alt="NOCTURNE App Icon" width="120" />
+</p>
+
+<p align="center">
   <img src="docs/banner.png" alt="NOCTURNE — One-click macOS App Updater" width="800" />
 </p>
 
