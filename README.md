@@ -23,12 +23,16 @@
   &nbsp;·&nbsp;
   <a href="#installation">Installation</a>
   &nbsp;·&nbsp;
-  <a href="ROADMAP.md">Roadmap</a>
+  <a href="#roadmap">Roadmap</a>
 </p>
 
 ---
 
 **NOCTURNE** is a native macOS application updater crafted with SwiftUI and Apple's macOS Liquid Glass. Scan your installed applications and update everything in one click — without opening a terminal or installing Homebrew.
+
+<p align="center">
+  <img src="docs/screenshot.png" alt="NOCTURNE running on macOS" width="840" />
+</p>
 
 ## Features
 
