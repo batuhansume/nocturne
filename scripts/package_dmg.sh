@@ -157,3 +157,4 @@ echo "Distribution package ready in: $DIST_DIR"
 ls -lh "$DIST_DIR"
 echo ""
 cat "$SHA_FILE"
+
