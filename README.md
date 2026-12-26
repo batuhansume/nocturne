@@ -52,13 +52,22 @@ Every downloaded package passes a strict multi-step safety pipeline before touch
   <img src="docs/dmg-preview.png" alt="NOCTURNE DMG Installer" width="560" />
 </p>
 
-### 1. Download from Releases
+### 1. Download & Install (Recommended)
 1. Download the latest `NOCTURNE-<version>.dmg` from **[GitHub Releases](https://github.com/batuhansume/nocturne/releases/latest)**.
-2. Open the disk image and drag **NOCTURNE.app** into **Applications**.
-3. Because open-source builds are currently ad-hoc signed (not yet Apple Notarized), on first launch right-click `NOCTURNE.app` → **Open**, or run:
-   ```bash
-   xattr -dr com.apple.quarantine /Applications/NOCTURNE.app
-   ```
+2. Double-click the `.dmg` file and drag **NOCTURNE.app** into your **Applications** folder.
+3. **First-time macOS Gatekeeper notice** *(until Apple Developer Notarization is added in `v2.0`)*:
+   - Double-click **NOCTURNE** in Applications. When macOS shows *"Apple could not verify NOCTURNE"*, click **Done** *(do not click Move to Trash)*.
+   - Open **System Settings → Privacy & Security**, scroll down to **Security**, and click **Open Anyway** next to NOCTURNE.
+   - Confirm with Touch ID or your Mac password — this is only required once.
+
+<details>
+<summary>Alternative for Terminal users (one-line command)</summary>
+
+```bash
+xattr -dr com.apple.quarantine /Applications/NOCTURNE.app
+```
+
+</details>
 
 ### 2. Build from Source
 Requires macOS 26.0+ and Xcode 26/27+.
