@@ -69,6 +69,14 @@ cd nocturne
 ```
 The Universal binary, drag-and-drop `.dmg`, `.zip`, and `SHA256SUMS.txt` are written to `dist/`.
 
+## Roadmap
+
+<p align="center">
+  <a href="ROADMAP.md"><img src="docs/roadmap.png" alt="NOCTURNE Roadmap" width="800" /></a>
+</p>
+
+See [ROADMAP.md](ROADMAP.md) for detailed milestone plans.
+
 ## Requirements
 
 - **macOS 26.0 or newer** *(macOS 14 Sonoma & 15 Sequoia fallback support is planned on the [Roadmap](ROADMAP.md))*
