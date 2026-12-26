@@ -54,7 +54,7 @@ struct AppDetailView: View {
 
                 HStack(spacing: 6) {
                     if app.hasUpdate, let info = app.updateInfo {
-                        Text("\(app.installedVersion) → \(info.latestVersion)")
+                        Text("\(app.installedVersion) → \(info.cleanDisplayVersion)")
                             .fontWeight(.medium)
                             .foregroundStyle(.primary)
                         if let size = info.formattedSize {

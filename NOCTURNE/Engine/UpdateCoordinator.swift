@@ -354,6 +354,7 @@ final class UpdateCoordinator {
             apps[idx].phase = .idle
         }
         isUpdatingAll = false
+        updateDockBadge()
     }
 
     func updateAll() async {
@@ -365,28 +366,12 @@ final class UpdateCoordinator {
             setPhase(.queued, for: id)
         }
 
-        // Run up to 2 app updates concurrently for fast throughput while keeping disk & UI calm
-        let maxConcurrent = 2
-        var remaining = targets
-        var runningTasks: [Task<Void, Never>] = []
-
-        while !remaining.isEmpty || !runningTasks.isEmpty {
-            while runningTasks.count < maxConcurrent && !remaining.isEmpty && isUpdatingAll {
-                let id = remaining.removeFirst()
-                if let idx = apps.firstIndex(where: { $0.id == id }), apps[idx].phase == .queued {
-                    let t = Task<Void, Never> { @MainActor [weak self] in
-                        guard let self else { return }
-                        await self.update(appID: id, allowQueued: true)
-                    }
-                    runningTasks.append(t)
-                }
-            }
-
-            if let first = runningTasks.first {
-                await first.value
-                runningTasks.removeFirst()
-            } else {
-                break
+        // Run 1 app at a time so each download saturates 100% of available line bandwidth
+        // across its 8–12 independent TCP work-stealing workers without splitting Wi-Fi throughput.
+        for id in targets {
+            guard isUpdatingAll else { break }
+            if let idx = apps.firstIndex(where: { $0.id == id }), apps[idx].phase == .queued {
+                await update(appID: id, allowQueued: true)
             }
         }
 

@@ -114,6 +114,16 @@ enum AppUpdatePhase: Equatable, Sendable {
         }
     }
 
+    var compactStatusText: String {
+        if case .downloading(let p, _, _, let bps) = self {
+            if bps >= 100_000 {
+                return String(format: "%d%% · %.1f MB/s", Int(p * 100), bps / 1_000_000.0)
+            }
+            return "Downloading \(Int(p * 100))%"
+        }
+        return statusText
+    }
+
     var numericProgress: Double? {
         switch self {
         case .queued: return 0.05
@@ -150,6 +160,11 @@ struct UpdateInfo: Equatable, Sendable {
         formatter.allowedUnits = [.useMB, .useGB]
         formatter.countStyle = .file
         return formatter.string(fromByteCount: bytes)
+    }
+
+    var cleanDisplayVersion: String {
+        let cleaned = VersionComparator.normalize(latestVersion)
+        return cleaned.isEmpty ? latestVersion : cleaned
     }
 }
 
@@ -262,10 +277,16 @@ enum VersionComparator {
         if let colon = s.firstIndex(of: ":") {
             s = String(s[..<colon])
         }
-        // Strip trailing build hash after + or -
+        // Strip trailing build metadata after +
         if let plus = s.firstIndex(of: "+") {
             s = String(s[..<plus])
         }
+        // Strip trailing git commit SHA suffixes like "4.0.1-53be01da" or "7.86.0_f6d0464u"
+        s = s.replacingOccurrences(
+            of: "[-_][0-9a-fA-F]{7,40}[a-zA-Z]?$",
+            with: "",
+            options: .regularExpression
+        )
         return s.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
@@ -284,11 +305,13 @@ enum VersionComparator {
     }
 
     private static func extractParts(_ s: String) -> [Int] {
-        // Split on dots, dashes, underscores, spaces, and parentheses (e.g. "7.3.0 (93366)")
+        // Split on dots, dashes, underscores, spaces, and parentheses (e.g. "7.3.0 (93366)").
+        // Only accept 100% pure numeric segments so hex commit hashes like "53be01da" are NEVER
+        // misread as numeric version tokens.
         let separators = CharacterSet(charactersIn: ".-_ ()")
         return s.components(separatedBy: separators).compactMap { seg in
-            let digits = seg.prefix { $0.isNumber }
-            return Int(digits)
+            guard !seg.isEmpty, seg.allSatisfy({ $0.isASCII && $0.isNumber }) else { return nil }
+            return Int(seg)
         }
     }
 }

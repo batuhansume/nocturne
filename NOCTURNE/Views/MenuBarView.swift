@@ -75,7 +75,7 @@ struct MenuBarView: View {
                                                 .font(.subheadline.weight(.medium))
                                                 .lineLimit(1)
                                             if app.phase.isActive {
-                                                Text(app.phase.statusText)
+                                                Text(app.phase.compactStatusText)
                                                     .font(.caption2)
                                                     .foregroundStyle(.secondary)
                                                     .monospacedDigit()
@@ -85,7 +85,7 @@ struct MenuBarView: View {
                                                     .foregroundStyle(.red)
                                                     .lineLimit(1)
                                             } else if let info = app.updateInfo {
-                                                Text("\(app.installedVersion) → \(info.latestVersion)")
+                                                Text("\(app.installedVersion) → \(info.cleanDisplayVersion)")
                                                     .font(.caption2)
                                                     .foregroundStyle(.secondary)
                                                     .monospacedDigit()

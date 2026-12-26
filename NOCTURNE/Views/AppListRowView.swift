@@ -32,7 +32,7 @@ struct AppListRowView: View {
     private var subtitleView: some View {
         if app.phase.isActive {
             VStack(alignment: .leading, spacing: 4) {
-                Text(app.phase.statusText)
+                Text(app.phase.compactStatusText)
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .monospacedDigit()
@@ -59,7 +59,7 @@ struct AppListRowView: View {
                     .foregroundStyle(.secondary)
                 Text("→")
                     .foregroundStyle(.tertiary)
-                Text(info.latestVersion)
+                Text(info.cleanDisplayVersion)
                     .foregroundStyle(.primary)
                     .fontWeight(.medium)
                 if let size = info.formattedSize {

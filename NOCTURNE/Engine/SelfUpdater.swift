@@ -152,6 +152,13 @@ final class SelfUpdater {
     }
 
     func installSelfUpdate(_ release: SelfUpdateRelease) async {
+        switch state {
+        case .downloading, .installing:
+            return
+        default:
+            break
+        }
+
         guard let downloadURL = release.assetDownloadURL else {
             NSWorkspace.shared.open(release.htmlURL)
             return
@@ -163,6 +170,13 @@ final class SelfUpdater {
             return
         }
 
+        // Refuse self-replace when running directly from a read-only DMG volume
+        let parentDir = currentAppURL.deletingLastPathComponent()
+        if !FileManager.default.isWritableFile(atPath: parentDir.path) {
+            state = .failed("Move NOCTURNE to /Applications before installing self-updates.")
+            return
+        }
+
         state = .downloading(0)
 
         let fm = FileManager.default
@@ -171,40 +185,25 @@ final class SelfUpdater {
         do {
             try fm.createDirectory(at: stagingRoot, withIntermediateDirectories: true)
 
-            // 1. Download release archive
-            let (tempLocalURL, resp) = try await URLSession.shared.download(from: downloadURL)
-            guard let http = resp as? HTTPURLResponse, (200...299).contains(http.statusCode) else {
-                throw UpdaterError.downloadFailed("GitHub download failed.")
-            }
-            state = .downloading(0.65)
-
-            let fileName = release.assetName ?? downloadURL.lastPathComponent
-            let archiveURL = stagingRoot.appendingPathComponent(fileName.isEmpty ? "NOCTURNE.zip" : fileName)
-            try? fm.removeItem(at: archiveURL)
-            try fm.moveItem(at: tempLocalURL, to: archiveURL)
-
-            state = .installing
-
-            // 2. Unpack & validate downloaded NOCTURNE.app off the main thread
-            let verifiedNewApp = try await Task.detached(priority: .userInitiated) {
-                try Self.unpackAndVerifySelfBundle(archiveURL: archiveURL, stagingRoot: stagingRoot, currentAppURL: currentAppURL)
-            }.value
-
-            // 3. Stage clean copy inside stagingRoot (so DMG can detach before swap)
-            let finalStagedApp = stagingRoot.appendingPathComponent("NOCTURNE.app")
-            if verifiedNewApp.path != finalStagedApp.path {
-                try? fm.removeItem(at: finalStagedApp)
-                let copyProc = Process()
-                copyProc.executableURL = URL(fileURLWithPath: "/usr/bin/ditto")
-                copyProc.arguments = [verifiedNewApp.path, finalStagedApp.path]
-                try copyProc.run()
-                copyProc.waitUntilExit()
-                guard copyProc.terminationStatus == 0 else {
-                    throw UpdaterError.installFailed("Failed to stage new NOCTURNE bundle.")
+            // 1. Download release archive with live progress
+            let archiveURL = try await Self.downloadArchiveWithProgress(
+                from: downloadURL,
+                into: stagingRoot,
+                preferredName: release.assetName
+            ) { [weak self] progress in
+                await MainActor.run {
+                    self?.state = .downloading(progress)
                 }
             }
 
-            // 4. Launch detached swap-and-relaunch script, then quit NOCTURNE cleanly
+            state = .installing
+
+            // 2. Unpack, verify, and stage cleanly off the main thread
+            let finalStagedApp = try await Task.detached(priority: .userInitiated) {
+                try Self.unpackVerifyAndStageSelfBundle(archiveURL: archiveURL, stagingRoot: stagingRoot, currentAppURL: currentAppURL)
+            }.value
+
+            // 3. Launch detached swap-and-relaunch script, then quit NOCTURNE cleanly
             let pid = ProcessInfo.processInfo.processIdentifier
             let scriptPath = stagingRoot.appendingPathComponent("relaunch.sh")
             let src = Self.shellEscaped(finalStagedApp.path)
@@ -246,7 +245,85 @@ final class SelfUpdater {
         }
     }
 
-    private nonisolated static func unpackAndVerifySelfBundle(
+    private nonisolated static func downloadArchiveWithProgress(
+        from url: URL,
+        into directory: URL,
+        preferredName: String?,
+        onProgress: @escaping @Sendable (Double) async -> Void
+    ) async throws -> URL {
+        final class Delegate: NSObject, URLSessionDownloadDelegate, @unchecked Sendable {
+            let onProgress: @Sendable (Double) async -> Void
+            let directory: URL
+            let preferredName: String?
+            let sourceURL: URL
+            let lock = NSLock()
+            var continuation: CheckedContinuation<URL, Error>?
+            var lastTime = Date.distantPast
+
+            init(directory: URL, preferredName: String?, sourceURL: URL, onProgress: @escaping @Sendable (Double) async -> Void) {
+                self.directory = directory
+                self.preferredName = preferredName
+                self.sourceURL = sourceURL
+                self.onProgress = onProgress
+            }
+
+            func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didWriteData bytesWritten: Int64, totalBytesWritten: Int64, totalBytesExpectedToWrite: Int64) {
+                let now = Date()
+                guard now.timeIntervalSince(lastTime) >= 0.1 else { return }
+                lastTime = now
+                if totalBytesExpectedToWrite > 0 {
+                    let p = min(1.0, Double(totalBytesWritten) / Double(totalBytesExpectedToWrite))
+                    Task { await onProgress(p) }
+                }
+            }
+
+            func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didFinishDownloadingTo location: URL) {
+                lock.lock()
+                let cont = continuation
+                continuation = nil
+                lock.unlock()
+                guard let cont else { return }
+
+                if let http = downloadTask.response as? HTTPURLResponse, !(200...299).contains(http.statusCode) {
+                    cont.resume(throwing: UpdaterError.downloadFailed("GitHub returned HTTP \(http.statusCode)."))
+                    return
+                }
+                let name = preferredName ?? downloadTask.response?.suggestedFilename ?? sourceURL.lastPathComponent
+                let dest = directory.appendingPathComponent(name.isEmpty ? "NOCTURNE.zip" : name)
+                do {
+                    try? FileManager.default.removeItem(at: dest)
+                    try FileManager.default.moveItem(at: location, to: dest)
+                    cont.resume(returning: dest)
+                } catch {
+                    cont.resume(throwing: error)
+                }
+            }
+
+            func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
+                guard let error else { return }
+                lock.lock()
+                let cont = continuation
+                continuation = nil
+                lock.unlock()
+                cont?.resume(throwing: error)
+            }
+        }
+
+        let cfg = URLSessionConfiguration.ephemeral
+        cfg.networkServiceType = .responsiveData
+        let del = Delegate(directory: directory, preferredName: preferredName, sourceURL: url, onProgress: onProgress)
+        let session = URLSession(configuration: cfg, delegate: del, delegateQueue: nil)
+        defer { session.finishTasksAndInvalidate() }
+
+        return try await withCheckedThrowingContinuation { cont in
+            del.lock.lock()
+            del.continuation = cont
+            del.lock.unlock()
+            session.downloadTask(with: url).resume()
+        }
+    }
+
+    private nonisolated static func unpackVerifyAndStageSelfBundle(
         archiveURL: URL,
         stagingRoot: URL,
         currentAppURL: URL
@@ -341,22 +418,20 @@ final class SelfUpdater {
             }
         }
 
-        // Copy out of DMG before defer detaches
-        if mountedDir != nil {
-            let copied = stagingRoot.appendingPathComponent("NOCTURNE.app")
-            try? fm.removeItem(at: copied)
+        // Always copy cleanly to stagingRoot/NOCTURNE.app off-main-thread before DMG detaches
+        let staged = stagingRoot.appendingPathComponent("NOCTURNE.app")
+        if candidate.path != staged.path {
+            try? fm.removeItem(at: staged)
             let cp = Process()
             cp.executableURL = URL(fileURLWithPath: "/usr/bin/ditto")
-            cp.arguments = [candidate.path, copied.path]
+            cp.arguments = [candidate.path, staged.path]
             try cp.run()
             cp.waitUntilExit()
             guard cp.terminationStatus == 0 else {
-                throw UpdaterError.installFailed("Could not copy NOCTURNE out of DMG.")
+                throw UpdaterError.installFailed("Could not stage new NOCTURNE bundle.")
             }
-            return copied
         }
-
-        return candidate
+        return staged
     }
 
     private static func shellEscaped(_ s: String) -> String {

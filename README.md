@@ -3,15 +3,11 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/batuhansume/nocturne/releases/latest">
-    <img src="https://img.shields.io/github/v/release/batuhansume/nocturne?style=flat-square&color=3b82f6&labelColor=111827&label=Release" alt="Latest Release" />
-  </a>
+  <a href="https://github.com/batuhansume/nocturne/releases/latest"><img src="https://img.shields.io/github/v/release/batuhansume/nocturne?style=flat-square&color=3b82f6&labelColor=111827&label=Release" alt="Latest Release" /></a>
   <img src="https://img.shields.io/badge/macOS-26%2B%20Liquid%20Glass-1f2937?style=flat-square&labelColor=111827" alt="macOS 26+ Liquid Glass" />
   <img src="https://img.shields.io/badge/Arch-Apple%20Silicon%20%26%20Intel-1f2937?style=flat-square&labelColor=111827" alt="Universal Binary" />
   <img src="https://img.shields.io/badge/Swift-6.0-f05138?style=flat-square&labelColor=111827" alt="Swift 6" />
-  <a href="LICENSE">
-    <img src="https://img.shields.io/badge/License-MIT-22c55e?style=flat-square&labelColor=111827" alt="MIT License" />
-  </a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-22c55e?style=flat-square&labelColor=111827" alt="MIT License" /></a>
 </p>
 
 <p align="center">

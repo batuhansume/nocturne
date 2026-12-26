@@ -61,6 +61,7 @@ actor HomebrewCaskChecker {
     /// Apps whose launchers self-manage updates internally or require proprietary installers.
     private let selfManagedBundlePrefixes: [String] = [
         "com.valvesoftware.steam",
+        "com.mojang.minecraftlauncher",
         "com.adobe.",
         "com.epicgames.",
         "com.blizzard.",
@@ -156,7 +157,7 @@ actor HomebrewCaskChecker {
 
                 #if arch(arm64)
                 let preferredKeys = [
-                    "arm64_tahoe", "arm64_sequoia", "arm64_sonoma", "arm64_ventura", "arm64_monterey", "arm64_big_sur"
+                    "arm64_golden_gate", "arm64_tahoe", "arm64_sequoia", "arm64_sonoma", "arm64_ventura", "arm64_monterey", "arm64_big_sur"
                 ]
                 var chosen: [String: Any]?
                 for key in preferredKeys {
@@ -170,7 +171,7 @@ actor HomebrewCaskChecker {
                 }
                 #else
                 let preferredKeys = [
-                    "tahoe", "sequoia", "sonoma", "ventura", "monterey", "big_sur"
+                    "golden_gate", "tahoe", "sequoia", "sonoma", "ventura", "monterey", "big_sur"
                 ]
                 var chosen: [String: Any]?
                 for key in preferredKeys {
